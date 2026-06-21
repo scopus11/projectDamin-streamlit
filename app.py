@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+from groq import Groq
 
 # =====================================================
 # CONFIG
@@ -793,100 +794,122 @@ elif menu == "Perubahan Cluster":
             )
 
 # =====================================================
-# KESIMPULAN
+# KESIMPULAN & ANALISIS AI (INTEGRASI GROQ)
 # =====================================================
 
 elif menu == "Kesimpulan":
 
-    st.title("📌 Kesimpulan")
+    st.title("📌 Kesimpulan & Analisis AI")
+
+    # --- Bagian Ringkasan Statis ---
+    st.markdown(f"""
+    ## Ringkasan Hasil Analisis Statis (Tahun {tahun})
+    
+    ### Clustering Kabupaten/Kota Jawa Barat
+    Analisis K-Means Clustering berhasil mengelompokkan kabupaten/kota di Jawa Barat menjadi tiga kategori: Maju, Berkembang, dan Rentan Kemiskinan.
+    """)
+
+    # Hitung distribusi cluster secara dinamis berdasarkan tahun pilihan untuk bahan prompt AI
+    cluster_count = df_filter['kategori_cluster'].value_counts()
+    rentan_val = cluster_count.get("Rentan Kemiskinan", 0)
+    berkembang_val = cluster_count.get("Berkembang", 0)
+    maju_val = cluster_count.get("Maju", 0)
+
+    st.markdown(f"""
+    **Distribusi data pada tahun {tahun}:**
+    - Rentan Kemiskinan : {rentan_val} wilayah
+    - Berkembang : {berkembang_val} wilayah
+    - Maju : {maju_val} wilayah
+    """)
 
     st.markdown("""
-
-    ## Ringkasan Hasil Analisis
-
-    ### Clustering Kabupaten/Kota Jawa Barat
-
-    Analisis K-Means Clustering berhasil mengelompokkan
-    kabupaten/kota di Jawa Barat menjadi tiga kategori:
-
-    ✅ Maju
-
-    ✅ Berkembang
-
-    ✅ Rentan Kemiskinan
-
-    Distribusi data menunjukkan:
-
-    - Rentan Kemiskinan : 88 data
-    - Berkembang : 81 data
-    - Maju : 47 data
-
-    Wilayah dalam cluster Rentan Kemiskinan
-    memiliki rata-rata indeks keparahan kemiskinan
-    yang lebih tinggi dibandingkan cluster lainnya.
-
     ---
-
     ### Hasil Prediksi Kemiskinan
-
-    Dua model regresi diuji untuk memprediksi
-    Indeks Keparahan Kemiskinan:
-
-    | Model | MAE | RMSE | R² |
-    |--------|--------|--------|--------|
-    | Multiple Linear Regression | 0.0796 | 0.1063 | 0.5365 |
-    | Random Forest | 0.0867 | 0.1165 | 0.4432 |
-
-    Berdasarkan hasil evaluasi,
-    Multiple Linear Regression memberikan
-    kinerja terbaik pada dataset ini.
-
-    ---
-
-    ### Faktor yang Paling Berpengaruh
-
-    Hasil analisis menunjukkan bahwa:
-
-    📌 Persentase Penduduk Miskin
-
-    merupakan variabel yang memiliki pengaruh
-    terbesar terhadap Indeks Keparahan Kemiskinan.
-
-    Selain itu, variabel:
-
-    - Usia Harapan Hidup
-    - Harapan Lama Sekolah
-    - Jumlah Fasilitas Kesehatan
-
-    juga memberikan kontribusi terhadap kondisi kemiskinan.
-
-    ---
-
-    ### Rekomendasi
-
-    1. Memprioritaskan intervensi pada wilayah
-    cluster Rentan Kemiskinan.
-
-    2. Menekan persentase penduduk miskin
-    melalui program pemberdayaan ekonomi.
-
-    3. Meningkatkan akses pendidikan
-    dan layanan kesehatan.
-
-    4. Memanfaatkan hasil clustering
-    sebagai dasar penyusunan kebijakan daerah.
-
-    ---
-
-    ### Kesimpulan Akhir
-
-    Dashboard ini mampu memberikan gambaran
-    spasial dan analitis mengenai kondisi
-    kemiskinan kabupaten/kota di Jawa Barat.
-
-    Integrasi K-Means Clustering, visualisasi geospasial,
-    dan Multiple Linear Regression dapat membantu
-    pengambilan keputusan berbasis data untuk
-    penanganan kemiskinan secara lebih tepat sasaran.
-
+    Dua model regresi diuji untuk memprediksi Indeks Keparahan Kemiskinan:
+    - **Multiple Linear Regression (Terbaik):** MAE: 0.0796 | RMSE: 0.1063 | R²: 0.5365
+    - **Random Forest:** MAE: 0.0867 | RMSE: 0.1165 | R²: 0.4432
     """)
+
+    # --- Bagian Integrasi Groq API ---
+    st.markdown("---")
+    st.subheader("🤖 Analisis & Rekomendasi Kebijakan AI (Groq)")
+    st.caption("Klik tombol di bawah untuk meminta AI memberikan analisis mendalam dan rekomendasi aksi nyata berdasarkan data tahun yang dipilih.")
+
+    # Mengambil API KEY dari Streamlit Secrets
+    groq_api_key = st.secrets.get("GROQ_API_KEY", "")
+
+    # Menyusun konteks data dari visualisasi dashboard untuk dikirim ke LLM
+    prompt_context = f"""
+    Kamu adalah pakar ekonomi makro dan analis kebijakan sosial senior yang berfokus pada pengentasan kemiskinan di Jawa Barat, Indonesia.
+    Berikan analisis yang tajam, kritis, dan rekomendasi konkret (actionable) berbasis data berikut dalam Bahasa Indonesia.
+    Gunakan beberapa paragraf pendek atau poin terstruktur yang rapi.
+
+    DATA SITUASI KEMISKINAN TAHUN {tahun}:
+    - Total Wilayah Dianalisis: {df_filter['nama_kabupaten_kota'].nunique()} Kabupaten/Kota
+    - Distribusi Cluster K-Means: {rentan_val} wilayah Rentan Kemiskinan, {berkembang_val} wilayah Berkembang, dan {maju_val} wilayah Maju.
+    - Berdasarkan model Multiple Linear Regression, variabel 'Persentase Penduduk Miskin' memiliki pengaruh terbesar (koefisien positif tertinggi) terhadap Indeks Keparahan Kemiskinan, disusul oleh 'Usia Harapan Hidup' dan 'Harapan Lama Sekolah'.
+
+    Tolong berikan analisis komprehensif yang mencakup:
+    1. Evaluasi singkat mengenai kondisi kemiskinan Jawa Barat pada tahun {tahun} berdasarkan komposisi clusternya.
+    2. Strategi taktis untuk menekan Indeks Keparahan Kemiskinan berdasarkan variabel yang paling berpengaruh.
+    3. Rekomendasi program kerja nyata untuk pemerintah daerah khususnya bagi wilayah yang masuk kategori 'Rentan Kemiskinan'.
+    """
+
+    # Membuat Layout Tombol & Pilihan Model
+    col_btn, col_model = st.columns([2, 1])
+    with col_model:
+        groq_model = st.selectbox(
+            "Pilih Model AI",
+            ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "gemma2-9b-it"],
+            label_visibility="collapsed"
+        )
+    with col_btn:
+        analyze_clicked = st.button("✨ Generate Rekomendasi Kebijakan AI", use_container_width=True)
+
+    # Inisialisasi session state untuk menyimpan hasil generate AI agar tidak hilang saat re-run
+    if "kemiskinan_ai_analysis" not in st.session_state:
+        st.session_state["kemiskinan_ai_analysis"] = None
+
+    if analyze_clicked:
+        if not groq_api_key:
+            st.warning("⚠️ GROQ_API_KEY belum dikonfigurasi. Tambahkan terlebih dahulu di Settings aplikasi platform deploy Anda (Secrets).")
+        else:
+            try:
+                client = Groq(api_key=groq_api_key)
+
+                with st.spinner("🧠 AI sedang merumuskan rekomendasi kebijakan sosial..."):
+                    response = client.chat.completions.create(
+                        model=groq_model,
+                        messages=[
+                            {
+                                "role": "system",
+                                "content": "Kamu adalah analis kebijakan publik senior yang ahli dalam pengentasan kemiskinan regional di Indonesia."
+                            },
+                            {
+                                "role": "user",
+                                "content": prompt_context
+                            }
+                        ],
+                        temperature=0.7,
+                        max_tokens=1200,
+                    )
+                    # Menyimpan hasil ke session state
+                    st.session_state["kemiskinan_ai_analysis"] = {
+                        "text": response.choices[0].message.content,
+                        "model": groq_model,
+                        "tokens": response.usage.total_tokens
+                    }
+
+            except Exception as e:
+                st.error(f"Terjadi kesalahan saat menghubungi Groq API: {str(e)}")
+
+    # Menampilkan hasil analisis AI jika sudah di-generate
+    if st.session_state["kemiskinan_ai_analysis"]:
+        result = st.session_state["kemiskinan_ai_analysis"]
+        st.markdown("### 📋 Hasil Analisis Pakar AI:")
+        st.markdown(f"""
+        <div style="background-color: #ffffff; border-left: 5px solid #2a5298; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); color: #2c3e50; line-height: 1.7;">
+            {result["text"].replace('\n', '<br>')}
+        </div>
+        """, unsafe_allow_html=True)
+        st.caption(f"Dianalisis menggunakan model: `{result['model']}` | Total penggunaan token: {result['tokens']}")
