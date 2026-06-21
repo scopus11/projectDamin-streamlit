@@ -906,10 +906,10 @@ elif menu == "Kesimpulan":
     # Menampilkan hasil analisis AI jika sudah di-generate
     if st.session_state["kemiskinan_ai_analysis"]:
         result = st.session_state["kemiskinan_ai_analysis"]
+        st.markdown("---")
         st.markdown("### 📋 Hasil Analisis Pakar AI:")
-        st.markdown(f"""
-        <div style="background-color: #ffffff; border-left: 5px solid #2a5298; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); color: #2c3e50; line-height: 1.7;">
-            {result["text"].replace('\n', '<br>')}
-        </div>
-        """, unsafe_allow_html=True)
+        
+        # Menggunakan st.info agar teks di dalamnya otomatis mendukung format **bold** dari AI
+        st.info(result["text"])
+        
         st.caption(f"Dianalisis menggunakan model: `{result['model']}` | Total penggunaan token: {result['tokens']}")
