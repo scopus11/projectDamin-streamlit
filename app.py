@@ -610,11 +610,6 @@ elif menu == "Simulasi Prediksi":
     )
 
     import joblib
-
-    # PENTING: urutan nama kolom di bawah ini HARUS sama persis
-    # dengan urutan kolom X_train saat training model regresi.
-    # Cek dengan: print(X_train.columns.tolist()) di notebook kamu,
-    # lalu sesuaikan urutan & label slider di bawah ini kalau berbeda.
     FITUR_REGRESI = [
         "jumlah_penduduk_miskin",
         "persentase_penduduk_miskin",
@@ -794,7 +789,7 @@ elif menu == "Perubahan Cluster":
             )
 
 # =====================================================
-# KESIMPULAN & ANALISIS AI (INTEGRASI GROQ)
+# KESIMPULAN & ANALISIS AI (INTEGRASI GROQ + TABEL)
 # =====================================================
 
 elif menu == "Kesimpulan":
@@ -802,12 +797,10 @@ elif menu == "Kesimpulan":
     st.title("📌 Kesimpulan & Analisis AI")
 
     # --- Bagian Ringkasan Statis ---
-    st.markdown(f"""
-    ## Ringkasan Hasil Analisis Statis (Tahun {tahun})
+    st.header(f"Ringkasan Hasil Analisis Statis (Tahun {tahun})")
     
-    ### Clustering Kabupaten/Kota Jawa Barat
-    Analisis K-Means Clustering berhasil mengelompokkan kabupaten/kota di Jawa Barat menjadi tiga kategori: Maju, Berkembang, dan Rentan Kemiskinan.
-    """)
+    st.subheader("Clustering Kabupaten/Kota Jawa Barat")
+    st.markdown("Analisis K-Means Clustering berhasil mengelompokkan kabupaten/kota di Jawa Barat menjadi tiga kategori: Maju, Berkembang, dan Rentan Kemiskinan.")
 
     # Hitung distribusi cluster secara dinamis berdasarkan tahun pilihan untuk bahan prompt AI
     cluster_count = df_filter['kategori_cluster'].value_counts()
@@ -822,13 +815,40 @@ elif menu == "Kesimpulan":
     - Maju : {maju_val} wilayah
     """)
 
+    st.markdown("---")
+    
+    # Membuat Tabel Evaluasi Model Sesuai Contoh Gambar
+    st.subheader("Hasil Prediksi Kemiskinan")
+    st.markdown("Dua model regresi diuji untuk memprediksi Indeks Keparahan Kemiskinan:")
+
+    # Membuat Data untuk Tabel Evaluasi
+    data_evaluasi = {
+        "Model": ["Multiple Linear Regression", "Random Forest"],
+        "MAE": [0.0796, 0.0867],
+        "RMSE": [0.1063, 0.1165],
+        "R²": [0.5365, 0.4432]
+    }
+    df_evaluasi = pd.DataFrame(data_evaluasi)
+    
+    # Menampilkan data dalam bentuk Tabel Statis yang Rapi
+    st.table(df_evaluasi)
+    
+    st.markdown("*Berdasarkan hasil evaluasi, Multiple Linear Regression memberikan kinerja terbaik pada dataset ini.*")
+
+    st.markdown("---")
+
+    # --- Bagian Faktor Berpengaruh ---
+    st.subheader("Faktor yang Paling Berpengaruh")
+    st.markdown("Hasil analisis menunjukkan bahwa:")
+    st.markdown("📌 **Persentase Penduduk Miskin**")
+    st.markdown("merupakan variabel yang memiliki pengaruh terbesar terhadap Indeks Keparahan Kemiskinan.")
+    st.markdown("Selain itu, variabel:")
     st.markdown("""
-    ---
-    ### Hasil Prediksi Kemiskinan
-    Dua model regresi diuji untuk memprediksi Indeks Keparahan Kemiskinan:
-    - **Multiple Linear Regression (Terbaik):** MAE: 0.0796 | RMSE: 0.1063 | R²: 0.5365
-    - **Random Forest:** MAE: 0.0867 | RMSE: 0.1165 | R²: 0.4432
+    - Usia Harapan Hidup
+    - Harapan Lama Sekolah
+    - Jumlah Fasilitas Kesehatan
     """)
+    st.markdown("juga memberikan kontribusi terhadap kondisi kemiskinan.")
 
     # --- Bagian Integrasi Groq API ---
     st.markdown("---")
@@ -875,6 +895,7 @@ elif menu == "Kesimpulan":
             st.warning("⚠️ GROQ_API_KEY belum dikonfigurasi. Tambahkan terlebih dahulu di Settings aplikasi platform deploy Anda (Secrets).")
         else:
             try:
+                from groq import Groq
                 client = Groq(api_key=groq_api_key)
 
                 with st.spinner("🧠 AI sedang merumuskan rekomendasi kebijakan sosial..."):
@@ -903,13 +924,11 @@ elif menu == "Kesimpulan":
             except Exception as e:
                 st.error(f"Terjadi kesalahan saat menghubungi Groq API: {str(e)}")
 
-    # Menampilkan hasil analisis AI jika sudah di-generate
+    # Menampilkan hasil analisis AI
     if st.session_state["kemiskinan_ai_analysis"]:
         result = st.session_state["kemiskinan_ai_analysis"]
-        st.markdown("---")
         st.markdown("### 📋 Hasil Analisis Pakar AI:")
-        
-        # Menggunakan st.info agar teks di dalamnya otomatis mendukung format **bold** dari AI
+
         st.info(result["text"])
         
         st.caption(f"Dianalisis menggunakan model: `{result['model']}` | Total penggunaan token: {result['tokens']}")
